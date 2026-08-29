@@ -1,25 +1,133 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Visvodaya 2002 Check-in</title><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Visvodaya 2002 Check-in</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3efe6;color:#202020}header{background:#263238;color:#fff;text-align:center;padding:18px 14px}h1{margin:0;font-size:23px}.sub{margin-top:5px;opacity:.85}main{max-width:620px;margin:auto;padding:14px}.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #0001}button,input{font-size:17px;padding:13px;border-radius:10px}button{background:#263238;color:#fff;border:0;width:100%;margin-top:9px}button.alt{background:#607d8b}input{width:100%;border:1px solid #bbb}#reader{width:100%;max-width:520px;margin:auto}.result{text-align:center;padding:18px;border-radius:13px;margin-top:12px;display:none}.ok{display:block;background:#e8f5e9;border:2px solid #43a047}.bad{display:block;background:#ffebee;border:2px solid #e53935}.warn{display:block;background:#fff8e1;border:2px solid #ffb300}.info{display:block;background:#e3f2fd;border:2px solid #1e88e5}.big{font-size:27px;font-weight:bold;margin-bottom:7px}.muted{color:#666;font-size:14px}.stats{display:flex;gap:8px}.stat{flex:1;text-align:center;background:#fafafa;border-radius:10px;padding:10px}.num{font-size:25px;font-weight:bold}
-</style></head><body><header><h1>🎓 VISVODAYA 2002</h1><div class="sub">Silver Jubilee • 09 January 2027</div></header><main>
-<div class="card"><div id="reader"></div><button id="start" onclick="startScanner()">📷 START CAMERA</button><button class="alt" onclick="stopScanner()">STOP CAMERA</button><p class="muted">Allow camera access when prompted. This scanner is hosted separately from Google Apps Script.</p></div>
-<div class="card"><h3>⌨️ Backup — Enter Pass ID</h3><input id="pass" placeholder="VJ27-001" autocapitalize="characters"><button onclick="check(document.getElementById('pass').value)">CHECK IN</button><div id="result"></div></div>
-<div class="card"><div class="stats"><div class="stat"><div class="num" id="total">—</div>Approved</div><div class="stat"><div class="num" id="checked">—</div>Checked in</div><div class="stat"><div class="num" id="remaining">—</div>Remaining</div></div></div>
-<div class="card"><h3>Recent Check-ins</h3><div id="recent" class="muted">Loading…</div></div></main>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3efe6;color:#202020}
+header{background:#263238;color:#fff;text-align:center;padding:18px 14px}h1{margin:0;font-size:23px}.sub{margin-top:5px;opacity:.85}
+main{max-width:650px;margin:auto;padding:14px}.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #0001}
+button,input{font-size:17px;padding:13px;border-radius:10px}button{background:#263238;color:#fff;border:0;width:100%;margin-top:9px}button.alt{background:#607d8b}
+input{width:100%;border:1px solid #bbb}.muted{color:#666;font-size:14px}
+#reader{width:100%;max-width:580px;margin:auto;border-radius:12px;overflow:hidden}
+#reader video{border-radius:12px}
+.result{text-align:center;padding:18px;border-radius:13px;margin-top:12px;display:none}.ok{display:block;background:#e8f5e9;border:2px solid #43a047}
+.bad{display:block;background:#ffebee;border:2px solid #e53935}.warn{display:block;background:#fff8e1;border:2px solid #ffb300}
+.info{display:block;background:#e3f2fd;border:2px solid #1e88e5}.big{font-size:27px;font-weight:bold;margin-bottom:7px}
+.stats{display:flex;gap:8px}.stat{flex:1;text-align:center;background:#fafafa;border-radius:10px;padding:10px}.num{font-size:25px;font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>🎓 VISVODAYA 2002</h1><div class="sub">Silver Jubilee • 09 January 2027</div></header>
+<main>
+<div class="card">
+<div id="reader"></div>
+<button id="start" onclick="startScanner()">📷 START CAMERA</button>
+<button class="alt" onclick="stopScanner()">STOP CAMERA</button>
+<p class="muted">Hold the complete QR code inside the square. Keep the tablet steady and avoid glare. A beep/vibration confirms a successful scan.</p>
+<div id="cameraStatus" class="muted"></div>
+</div>
+
+<div class="card">
+<h3>⌨️ Backup — Enter Pass ID</h3>
+<input id="pass" placeholder="VJ27-001" autocapitalize="characters">
+<button onclick="check(document.getElementById('pass').value)">CHECK IN</button>
+<div id="result"></div>
+</div>
+
+<div class="card">
+<div class="stats"><div class="stat"><div class="num" id="total">—</div>Approved</div>
+<div class="stat"><div class="num" id="checked">—</div>Checked in</div>
+<div class="stat"><div class="num" id="remaining">—</div>Remaining</div></div>
+</div>
+
+<div class="card"><h3>Recent Check-ins</h3><div id="recent" class="muted">Loading…</div></div>
+</main>
+
 <script>
-const API="https://script.google.com/macros/s/AKfycbwdSlgvnLsN4c1sfYSkCBjNhtrbtFLA2fY-dwyDbewtdGYtx1odqKbJ3d9ON1y8ObtOYw/exec";let qr=null,busy=false,lastScan="",lastScanAt=0;
+const API="https://script.google.com/macros/s/AKfycbwdSlgvnLsN4c1sfYSkCBjNhtrbtFLA2fY-dwyDbewtdGYtx1odqKbJ3d9ON1y8ObtOYw/exec";
+let qr=null,busy=false,lastScan="",lastScanAt=0,scanCooldown=false;
+
 function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
 function show(cls,title,body){let x=document.getElementById('result');x.className='result '+cls;x.innerHTML='<div class="big">'+title+'</div>'+body;}
-function jsonp(url,timeout=10000){return new Promise((resolve,reject)=>{const cb='cb_'+Date.now()+'_'+Math.floor(Math.random()*10000),s=document.createElement('script');let done=false;
-window[cb]=d=>{done=true;cleanup();resolve(d)};function cleanup(){clearTimeout(t);delete window[cb];s.remove()}const t=setTimeout(()=>{if(!done){cleanup();reject(new Error('Server did not respond. Check internet connection.'))}},timeout);s.onerror=()=>{cleanup();reject(new Error('Could not reach check-in server.'))};s.src=url+'&callback='+cb;document.body.appendChild(s);})}
-async function check(id){id=(id||'').trim().toUpperCase();if(!id||busy)return;busy=true;try{const x=await jsonp(API+'?action=checkin&id='+encodeURIComponent(id));
-if(x.type==='APPROVED')show('ok','✅ ENTRY APPROVED','<b>'+esc(x.name)+'</b><br>'+esc(x.category)+' • '+esc(x.id)+'<br>🎟️ Wristband may be issued');
-else if(x.type==='DUPLICATE')show('warn','⚠️ ALREADY CHECKED IN','<b>'+esc(x.name)+'</b><br>'+esc(x.id)+'<br>'+(x.time?new Date(x.time).toLocaleString():''));
-else if(x.type==='NOT_APPROVED')show('bad','⛔ ENTRY NOT APPROVED',esc(x.name||'')+'<br>'+esc(x.message));else show('bad','❌ INVALID PASS',esc(x.message||'Pass not found.'));
-document.getElementById('pass').value='';refresh()}catch(e){show('bad','⚠️ CONNECTION ERROR',esc(e.message))}busy=false}
-async function startScanner(){if(qr)return;show('info','📷 STARTING CAMERA','Please allow camera permission if asked.');qr=new Html5Qrcode('reader');try{const cameras=await Html5Qrcode.getCameras();if(!cameras||!cameras.length)throw new Error('No camera was detected.');let back=cameras.find(c=>/back|rear|environment/i.test(c.label))||cameras[cameras.length-1];await qr.start(back.id,{fps:10,qrbox:{width:250,height:250}},text=>{const now=Date.now();if(text===lastScan&&now-lastScanAt<3000)return;lastScan=text;lastScanAt=now;check(text)},()=>{});document.getElementById('start').textContent='📷 CAMERA RUNNING'}catch(e){show('bad','📷 CAMERA COULD NOT START','<b>'+esc(e.message||e)+'</b><br><br>Use <b>Enter Pass ID</b> below if needed.');try{await qr.clear()}catch(_){}qr=null}}
-async function stopScanner(){if(qr){try{await qr.stop()}catch(_){}try{await qr.clear()}catch(_){}qr=null;document.getElementById('start').textContent='📷 START CAMERA'}}
-async function refresh(){try{const s=await jsonp(API+'?action=stats');document.getElementById('total').textContent=s.total;document.getElementById('checked').textContent=s.checked;document.getElementById('remaining').textContent=s.remaining;const a=await jsonp(API+'?action=recent');document.getElementById('recent').innerHTML=a.length?'<table style="width:100%"><tr><th>Name</th><th>Pass</th><th>Time</th></tr>'+a.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.id)+'</td><td>'+new Date(x.time).toLocaleTimeString()+'</td></tr>').join('')+'</table>':'No check-ins yet.'}catch(e){document.getElementById('recent').textContent='Unable to refresh live status.'}}
+function beep(){
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();
+  o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12);}
+ }catch(_){}
+ try{if(navigator.vibrate)navigator.vibrate(120)}catch(_){}
+}
+function jsonp(url,timeout=10000){return new Promise((resolve,reject)=>{
+ const cb='cb_'+Date.now()+'_'+Math.floor(Math.random()*10000),s=document.createElement('script');let done=false;
+ window[cb]=d=>{done=true;cleanup();resolve(d)};
+ function cleanup(){clearTimeout(t);delete window[cb];s.remove()}
+ const t=setTimeout(()=>{if(!done){cleanup();reject(new Error('Server did not respond. Check internet connection.'))}},timeout);
+ s.onerror=()=>{cleanup();reject(new Error('Could not reach check-in server.'))};
+ s.src=url+'&callback='+cb;document.body.appendChild(s);
+});}
+async function check(id){
+ id=(id||'').trim().toUpperCase();if(!id||busy)return;busy=true;
+ try{
+  const x=await jsonp(API+'?action=checkin&id='+encodeURIComponent(id));
+  beep();
+  if(x.type==='APPROVED')show('ok','✅ ENTRY APPROVED','<b>'+esc(x.name)+'</b><br>'+esc(x.category)+' • '+esc(x.id)+'<br>🎟️ Wristband may be issued');
+  else if(x.type==='DUPLICATE')show('warn','⚠️ ALREADY CHECKED IN','<b>'+esc(x.name)+'</b><br>'+esc(x.id)+'<br>'+(x.time?new Date(x.time).toLocaleString():''));
+  else if(x.type==='NOT_APPROVED')show('bad','⛔ ENTRY NOT APPROVED',esc(x.name||'')+'<br>'+esc(x.message));
+  else show('bad','❌ INVALID PASS',esc(x.message||'Pass not found.'));
+  document.getElementById('pass').value='';refresh();
+ }catch(e){show('bad','⚠️ CONNECTION ERROR',esc(e.message))}
+ busy=false;
+}
+
+async function startScanner(){
+ if(qr)return;
+ const status=document.getElementById('cameraStatus');
+ status.textContent='Requesting camera…';
+ show('info','📷 STARTING CAMERA','Please allow camera permission if asked.');
+ qr=new Html5Qrcode('reader');
+ try{
+  let config={fps:15,qrbox:function(w,h){
+    const size=Math.floor(Math.min(w,h)*0.72);
+    return {width:size,height:size};
+  },aspectRatio:1.0,disableFlip:false};
+  // Prefer camera by facingMode first. This is often more reliable on tablets.
+  try{
+   await qr.start({facingMode:{exact:"environment"}},config,onScan,()=>{});
+  }catch(first){
+   const cameras=await Html5Qrcode.getCameras();
+   if(!cameras||!cameras.length)throw new Error('No camera was detected.');
+   let back=cameras.find(c=>/back|rear|environment/i.test(c.label));
+   await qr.start((back||cameras[0]).id,config,onScan,()=>{});
+  }
+  status.textContent='Camera ready — point it at the QR code.';
+  document.getElementById('start').textContent='📷 CAMERA RUNNING';
+ }catch(e){
+  status.textContent='';
+  show('bad','📷 CAMERA COULD NOT START','<b>'+esc(e.message||e)+'</b><br><br>Use <b>Enter Pass ID</b> below if needed.');
+  try{await qr.clear()}catch(_){}
+  qr=null;
+ }
+}
+function onScan(text){
+ const now=Date.now();
+ if(scanCooldown)return;
+ if(text===lastScan&&now-lastScanAt<4000)return;
+ lastScan=text;lastScanAt=now;scanCooldown=true;
+ check(text).finally(()=>setTimeout(()=>scanCooldown=false,1200));
+}
+async function stopScanner(){
+ if(qr){try{await qr.stop()}catch(_){}try{await qr.clear()}catch(_){}qr=null;
+ document.getElementById('start').textContent='📷 START CAMERA';document.getElementById('cameraStatus').textContent='Camera stopped.';}
+}
+async function refresh(){
+ try{
+  const s=await jsonp(API+'?action=stats');document.getElementById('total').textContent=s.total;document.getElementById('checked').textContent=s.checked;document.getElementById('remaining').textContent=s.remaining;
+  const a=await jsonp(API+'?action=recent');
+  document.getElementById('recent').innerHTML=a.length?'<table style="width:100%"><tr><th>Name</th><th>Pass</th><th>Time</th></tr>'+a.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.id)+'</td><td>'+new Date(x.time).toLocaleTimeString()+'</td></tr>').join('')+'</table>':'No check-ins yet.';
+ }catch(e){document.getElementById('recent').textContent='Unable to refresh live status.'}
+}
 refresh();setInterval(refresh,15000);
-</script></body></html>
+</script>
+</body></html>

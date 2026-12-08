@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reunion live count</title><link rel="stylesheet" href="style.css"></head><body>
+<main><h1>Visvodaya Class of 2002 Silver Jubilee</h1>
+<div class="box">Students inside<div class="num" id="s">–</div></div>
+<div class="box">Teachers inside<div class="num" id="t">–</div></div>
+<p id="msg">Loading…</p></main>
+<script src="config.js"></script>
+<script>
+async function load() {
+  try {
+    const c = await (await fetch(API_URL)).json();
+    s.textContent = c.Student.in + ' / ' + c.Student.total;
+    t.textContent = c.Teacher.in + ' / ' + c.Teacher.total;
+    msg.textContent = 'Total inside: ' + (c.Student.in + c.Teacher.in) + '. Updated ' + new Date().toLocaleTimeString();
+  } catch (e) { msg.textContent = 'Connection lost. Retrying…'; }
+  setTimeout(load, 10000);
+}
+load();
+</script></body></html>

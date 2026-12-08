@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entry passes</title><link rel="stylesheet" href="style.css"></head><body>
+<style>#list{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}canvas{width:240px;border-radius:8px;cursor:pointer}</style>
+<h1>Entry passes</h1><p>Tap a pass to download it, then send it to that person.</p>
+<main><input id="pin" type="password" placeholder="Admin PIN"><button id="load">Create passes</button></main><div id="list"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+document.getElementById('load').onclick = async () => {
+  const r = await (await fetch(API_URL, {method:'POST', body:JSON.stringify({action:'list', pin:pin.value})})).json();
+  if (r.status !== 'OK') return alert('Wrong admin PIN');
+  list.replaceChildren();
+  r.guests.forEach(g => {
+    const tmp = document.createElement('div');
+    new QRCode(tmp, {text:g.token, width:440, height:440});
+    const c = Object.assign(document.createElement('canvas'), {width:600, height:800});
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0,0,600,800);
+    x.fillStyle = '#14213d'; x.textAlign = 'center';
+    x.font = 'bold 34px Georgia'; x.fillText('Visvodaya Class of 2002', 300, 70);
+    x.font = '26px Georgia'; x.fillText('9 Jan 2027, Novotel Varun Beach', 300, 115);
+    x.drawImage(tmp.querySelector('canvas'), 80, 150);
+    x.font = 'bold 38px sans-serif'; x.fillText(g.name, 300, 670, 560);
+    x.font = '28px sans-serif'; x.fillText(g.type + '  ' + g.id, 300, 725);
+    c.onclick = () => Object.assign(document.createElement('a'), {href:c.toDataURL(), download:g.id + '-' + g.name + '.png'}).click();
+    list.append(c);
+  });
+};
+</script></body></html>

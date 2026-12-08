@@ -6,9 +6,17 @@
 <script src="config.js"></script>
 <script>
 document.getElementById('load').onclick = async () => {
-  const r = await (await fetch(API_URL, {method:'POST', body:JSON.stringify({action:'list', pin:pin.value})})).json();
-  if (r.status !== 'OK') return alert('Wrong admin PIN');
+  list.textContent = 'Loading…';
+  let r;
+  try {
+    r = await (await fetch(API_URL, {method:'POST', body:JSON.stringify({action:'list', pin:pin.value})})).json();
+  } catch (e) {
+    list.textContent = 'Cannot reach the database. Check the /exec URL in config.js and that web app access is "Anyone". (' + e.message + ')';
+    return;
+  }
+  if (r.status !== 'OK') { list.textContent = 'Wrong admin PIN.'; return; }
   list.replaceChildren();
+  if (!r.guests.length) list.textContent = 'No guests found. Add names in the Guests tab and run generateTokens.';
   r.guests.forEach(g => {
     const tmp = document.createElement('div');
     new QRCode(tmp, {text:g.token, width:440, height:440});

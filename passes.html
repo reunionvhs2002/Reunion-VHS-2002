@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entry passes</title><link rel="stylesheet" href="style.css"></head><body>
 <style>#list{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}canvas{width:240px;border-radius:8px;cursor:pointer}</style>
 <h1>Entry passes</h1><p>Tap a pass to download it, then send it to that person.</p>
-<main><input id="pin" type="password" placeholder="Admin PIN"><button id="load">Create passes</button></main><div id="list"></div>
+<main><input id="pin" type="password" placeholder="Admin PIN"><button id="load">Create passes</button><button id="save">Save all to a folder</button><p id="status"></p></main><div id="list"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
 <script>
@@ -29,8 +29,25 @@ document.getElementById('load').onclick = async () => {
     x.drawImage(tmp.querySelector('canvas'), 80, 150);
     x.font = 'bold 38px sans-serif'; x.fillText(g.name, 300, 670, 560);
     x.font = '28px sans-serif'; x.fillText(g.type + '  ' + g.id, 300, 725);
-    c.onclick = () => Object.assign(document.createElement('a'), {href:c.toDataURL(), download:g.id + '-' + g.name + '.png'}).click();
+    c.dataset.file = (g.id + '-' + g.name).replace(/[^\p{L}\p{M}\p{N} _-]/gu, '').trim() + '.png';
+    c.onclick = () => Object.assign(document.createElement('a'), {href:c.toDataURL(), download:c.dataset.file}).click();
     list.append(c);
   });
+};
+document.getElementById('save').onclick = async () => {
+  const note = document.getElementById('status');
+  const cards = [...document.querySelectorAll('#list canvas')];
+  if (!cards.length) { note.textContent = 'Click Create passes first.'; return; }
+  if (!window.showDirectoryPicker) { note.textContent = 'Open this page in Chrome or Edge on a laptop to save to a folder.'; return; }
+  try {
+    const dir = await showDirectoryPicker({mode:'readwrite'});
+    let n = 0;
+    for (const c of cards) {
+      const blob = await new Promise(done => c.toBlob(done));
+      const w = await (await dir.getFileHandle(c.dataset.file, {create:true})).createWritable();
+      await w.write(blob); await w.close();
+      note.textContent = 'Saved ' + (++n) + ' of ' + cards.length;
+    }
+  } catch (e) { note.textContent = 'Not saved: ' + e.message; }
 };
 </script></body></html>
